@@ -106,6 +106,13 @@ class DatastoreReaderIsolateRequest {
 /// against a `RenderTheme`, and produces a `LayerContainerCollection` that can
 /// be rendered.
 class DatastoreReaderImpl implements DatastoreReader {
+  /// Douglas-Peucker tolerance, in pixels, for every way drawn from the datastore.
+  ///
+  /// It used to be 5 px (1 px only for the tiny open ways kept in high detail mode). Dense lines such as the 10 m
+  /// contours of a full Taiwan topo map then turned into zigzags at zoom 14; at 1 px they look the same as
+  /// unsimplified ones, and the app measured no difference in fill time (twdcompass Plan 179 §D5).
+  static const double lineSimplificationTolerance = 1;
+
   final Datastore datastore;
 
   /// If true, tiny road, rail and border open ways are kept and simplified with a 1 px
@@ -185,7 +192,7 @@ class DatastoreReaderImpl implements DatastoreReader {
       WayProperties wayProperties = WayProperties(
         way,
         projection,
-        simplificationTolerance: keepSmallOpenWay ? 1 : 5,
+        simplificationTolerance: lineSimplificationTolerance,
         keepSmallOpenWays: keepSmallOpenWay,
       );
       if (wayProperties.getCoordinatesAbsolute().isNotEmpty) {
