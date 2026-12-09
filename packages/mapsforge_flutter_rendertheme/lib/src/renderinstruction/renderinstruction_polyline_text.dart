@@ -104,7 +104,7 @@ class RenderinstructionPolylineText extends Renderinstruction
       } else if (Renderinstruction.CAT == name) {
         cat = value;
       } else {
-        throw Exception("Parsing problems $name=$value");
+        XmlUtils.unknownAttribute(getType(), name, value);
       }
     }
 

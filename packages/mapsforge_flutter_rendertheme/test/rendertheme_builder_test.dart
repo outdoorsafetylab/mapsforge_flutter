@@ -59,6 +59,52 @@ void main() {
     expect(RenderThemeBuilder.createFromString(xml), isNotNull);
   });
 
+  test('should ignore, and log, attributes it does not know', () {
+    // Themes written for other apps carry attributes this renderer does
+    // not read; one of them must not make the whole theme unreadable.
+    final xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="6" future-root="1">
+  <rule e="way" k="natural" v="sea"><area fill="#ffffff" future-area="x" /></rule>
+  <rule e="node" k="place" v="*"><caption k="name" font-size="12" future-caption="y" /></rule>
+  <rule e="way" k="highway" v="*"><line stroke="#000000" stroke-width="1" future-line="z" /></rule>
+  <hillshading future-hillshading="1" />
+</rendertheme>
+''';
+    final previousLevel = Logger.root.level;
+    Logger.root.level = Level.ALL;
+    final warnings = <String>[];
+    final sub = Logger.root.onRecord.where((r) => r.level == Level.WARNING).listen((r) => warnings.add(r.message));
+    addTearDown(() async {
+      await sub.cancel();
+      Logger.root.level = previousLevel;
+    });
+
+    expect(RenderThemeBuilder.createFromString(xml), isNotNull);
+    for (final attribute in ['future-root', 'future-area', 'future-caption', 'future-line', 'future-hillshading']) {
+      expect(warnings.where((m) => m.contains(attribute)), hasLength(1), reason: attribute);
+    }
+  });
+
+  test('should still refuse a malformed value of a known attribute', () {
+    final xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="6">
+  <rule e="way" k="highway" v="*"><line stroke="#000000" stroke-width="-1" /></rule>
+</rendertheme>
+''';
+    expect(() => RenderThemeBuilder.createFromString(xml), throwsA(anything));
+  });
+
+  test('should still refuse an unknown attribute on a rule', () {
+    // A rule attribute decides what matches; ignoring one would draw
+    // features the theme meant to leave out.
+    final xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="6">
+  <rule e="way" k="highway" v="*" future-filter="1"><line stroke="#000000" /></rule>
+</rendertheme>
+''';
+    expect(() => RenderThemeBuilder.createFromString(xml), throwsA(anything));
+  });
+
   test('should parse stylemenu', () {
     final xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <rendertheme xmlns="http://mapsforge.org/renderTheme" version="6">
