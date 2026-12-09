@@ -55,7 +55,7 @@ class RenderinstructionHillshading extends Renderinstruction with BaseSrcMixin i
       } else if (Renderinstruction.CAT == name) {
         cat = value;
       } else {
-        throw Exception("Parsing problems $name=$value");
+        XmlUtils.unknownAttribute(getType(), name, value);
       }
     }
   }
