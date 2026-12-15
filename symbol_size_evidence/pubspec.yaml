@@ -1,0 +1,24 @@
+name: symbol_size_evidence
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  mapsforge_flutter_core: any
+  mapsforge_flutter_mapfile: any
+  mapsforge_flutter_renderer: any
+  mapsforge_flutter_rendertheme: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+# Point these at the checkout to render with (master, or the PR branch).
+dependency_overrides:
+  mapsforge_flutter_core:
+    path: ../mapsforge_flutter/packages/mapsforge_flutter_core
+  mapsforge_flutter_mapfile:
+    path: ../mapsforge_flutter/packages/mapsforge_flutter_mapfile
+  mapsforge_flutter_renderer:
+    path: ../mapsforge_flutter/packages/mapsforge_flutter_renderer
+  mapsforge_flutter_rendertheme:
+    path: ../mapsforge_flutter/packages/mapsforge_flutter_rendertheme
