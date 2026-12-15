@@ -2,7 +2,7 @@
 
 Comparison images for the pull request to mikes222/mapsforge_flutter, and the script that made them. Not meant to be merged anywhere.
 
-- `images/kyushu-z9.png`, `images/fuchu-z14.png`: master 9c1e527b on the left, the pull request on the right (crops).
+- `images/kyushu-z9.png`, `images/fuchu-z15-stations.png`, `images/fuchu-z16-patterns.png` (and the earlier `images/fuchu-z14.png`): master 9c1e527b on the left, the pull request on the right (crops).
 - `images/*-full.png`: the full 3×3-tile renderings.
 
 ## Regenerating

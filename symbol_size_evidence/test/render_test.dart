@@ -20,7 +20,12 @@ import 'package:mapsforge_flutter_rendertheme/rendertheme.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final env = Platform.environment;
-  final places = {'fuchu': (34.6033, 133.2192, 14), 'kyushu': (32.3353, 130.7917, 9)};
+  final places = {
+    'kyushu': (32.3353, 130.7917, 9),
+    'fuchu': (34.6033, 133.2192, 14),
+    'fuchu15': (34.5700, 133.2350, 15),
+    'fuchu16': (34.5690, 133.2360, 16),
+  };
 
   for (final entry in places.entries) {
     testWidgets(entry.key, (tester) async {
