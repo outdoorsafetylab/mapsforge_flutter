@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:logging/logging.dart';
@@ -245,7 +246,7 @@ class DatastoreRenderer extends Renderer {
 
     //timing.lap(100, "RenderContext ${renderContext} created");
     if (layerContainerCollection == null) {
-      return JobResult.unsupported();
+      return _outsideTile(job.tile);
     }
 
     UiCanvas canvas = UiCanvas.forRecorder(MapsforgeSettingsMgr().tileSize, MapsforgeSettingsMgr().tileSize);
@@ -260,6 +261,8 @@ class DatastoreRenderer extends Renderer {
     for (RenderInfo renderInfo in layerContainerCollection.clashingInfoCollection.renderInfos) {
       renderInfo.render(renderContext);
     }
+
+    await _fillOutside(canvas, projection, leftUpper);
 
     if (useSeparateLabelLayer) {
       // Returning the canvas with the map but without labels onto it. The labels have to be drawn directly into the view.
@@ -281,6 +284,59 @@ class DatastoreRenderer extends Renderer {
     //_log.info("ways: ${mapReadResult.ways.length}, Areas: ${Area.count}, ShapePaintPolylineContainer: ${ShapePaintPolylineContainer.count}");
     return JobResult.normal(picture, layerContainerCollection.labels);
   }
+
+  /// The map's bounding box, or null if it cannot be read. Asked from the reader each time: a datastore copied into
+  /// the reader isolate must not be opened here as well, and a multimap datastore may change its bounds.
+  Future<BoundingBox?> _mapBoundingBox() async {
+    try {
+      return await (await _reader()).getBoundingBox();
+    } catch (error) {
+      _log.fine("No bounding box for map-background-outside: $error");
+      return null;
+    }
+  }
+
+  /// A tile with no map data: filled with the theme's `map-background-outside`
+  /// if it lies outside the map's bounding box, as mapsforge does. A tile in
+  /// the bounding box without data, such as one at a zoom level the map does
+  /// not cover, stays unsupported, as every tile does without that colour.
+  Future<JobResult> _outsideTile(Tile tile) async {
+    int? outside = rendertheme.getMapBackgroundOutside();
+    if (outside == null) return JobResult.unsupported();
+    BoundingBox? box = await _mapBoundingBox();
+    if (box == null || tile.getBoundingBox().intersects(box)) return JobResult.unsupported();
+    double tileSize = MapsforgeSettingsMgr().tileSize;
+    UiCanvas canvas = UiCanvas.forRecorder(tileSize, tileSize);
+    canvas.expose().drawRect(ui.Rect.fromLTWH(0, 0, tileSize, tileSize), _outsidePaint(outside));
+    TilePicture picture = await canvas.finalizeBitmap();
+    canvas.dispose();
+    return JobResult.normal(picture);
+  }
+
+  /// Fills the part of a tile outside the map's bounding box with the theme's
+  /// `map-background-outside`, over whatever was drawn there, as mapsforge
+  /// does.
+  Future<void> _fillOutside(UiCanvas canvas, PixelProjection projection, Mappoint leftUpper) async {
+    int? outside = rendertheme.getMapBackgroundOutside();
+    if (outside == null) return;
+    BoundingBox? box = await _mapBoundingBox();
+    if (box == null) return;
+    double tileSize = MapsforgeSettingsMgr().tileSize;
+    ui.Rect tileRect = ui.Rect.fromLTWH(0, 0, tileSize, tileSize);
+    MapRectangle inside = projection.boundingBoxToRectangle(box);
+    ui.Rect insideRect = ui.Rect.fromLTRB(inside.left - leftUpper.x, inside.top - leftUpper.y, inside.right - leftUpper.x, inside.bottom - leftUpper.y);
+    if (insideRect.left <= 0 && insideRect.top <= 0 && insideRect.right >= tileSize && insideRect.bottom >= tileSize) return;
+    ui.Path path = ui.Path()
+      ..fillType = ui.PathFillType.evenOdd
+      ..addRect(tileRect)
+      ..addRect(insideRect.intersect(tileRect));
+    canvas.expose().drawPath(path, _outsidePaint(outside));
+  }
+
+  /// [ui.BlendMode.src], so that a transparent colour clears what is there.
+  static ui.Paint _outsidePaint(int color) => ui.Paint()
+    ..color = ui.Color(color)
+    ..blendMode = ui.BlendMode.src;
 
   @override
   Future<JobResult> retrieveLabels(JobRequest job) async {
